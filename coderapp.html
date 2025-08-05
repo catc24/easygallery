@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Name Extractor and Code Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 10px 0; }
+        pre { background: #f4f4f4; padding: 10px; border: 1px solid #ddd; white-space: pre-wrap; }
+        label { display: block; margin-top: 20px; }
+        textarea { width: 100%; max-width: 600px; }
+    </style>
+</head>
+<body>
+    <h1>Upload Files to Get Names and Generate Code</h1>
+    <p>Select multiple files to upload (client-side only, no server upload).</p>
+    <input type="file" id="fileInput" multiple>
+    <button onclick="listFiles()">Show File Names</button>
+    <div id="fileList"></div>
+
+    <label for="template">Per-file code template (use {filename} for the file name, {index} for 1-based index):</label>
+    <textarea id="template" rows="4" cols="50">&lt;div class="gallery-item"&gt;&lt;img src="{filename}" alt="Photo {index}"&gt;&lt;/div&gt;</textarea>
+
+    <button onclick="generateCode()">Generate HTML Code Block</button>
+    <div id="codeBlock"></div>
+
+    <script>
+        function listFiles() {
+            const input = document.getElementById('fileInput');
+            const listDiv = document.getElementById('fileList');
+            listDiv.innerHTML = ''; // Clear previous list
+
+            if (input.files.length === 0) {
+                listDiv.innerHTML = '<p>No files selected.</p>';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            for (let i = 0; i < input.files.length; i++) {
+                const li = document.createElement('li');
+                li.textContent = input.files[i].name;
+                ul.appendChild(li);
+            }
+            listDiv.appendChild(ul);
+        }
+
+        function generateCode() {
+            const input = document.getElementById('fileInput');
+            const template = document.getElementById('template').value;
+            const codeDiv = document.getElementById('codeBlock');
+            codeDiv.innerHTML = ''; // Clear previous code
+
+            if (input.files.length === 0) {
+                codeDiv.innerHTML = '<p>No files selected to generate code.</p>';
+                return;
+            }
+
+            let code = '';
+            for (let i = 0; i < input.files.length; i++) {
+                const name = input.files[i].name;
+                const escapedName = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                let fileCode = template;
+                fileCode = fileCode.replace(/{filename}/g, escapedName);
+                fileCode = fileCode.replace(/{index}/g, i + 1);
+                code += fileCode + '\n';
+            }
+
+            const pre = document.createElement('pre');
+            const codeElem = document.createElement('code');
+            codeElem.textContent = code;
+            pre.appendChild(codeElem);
+            codeDiv.appendChild(pre);
+
+            // Optional: Add a copy button for convenience
+            const copyButton = document.createElement('button');
+            copyButton.textContent = 'Copy Code';
+            copyButton.onclick = () => {
+                navigator.clipboard.writeText(code).then(() => {
+                    alert('Code copied to clipboard!');
+                }).catch(err => {
+                    console.error('Failed to copy: ', err);
+                });
+            };
+            codeDiv.appendChild(copyButton);
+        }
+    </script>
+</body>
+</html>
